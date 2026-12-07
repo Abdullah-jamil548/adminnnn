@@ -37,11 +37,7 @@ public class DashboardController : Controller
                 .OrderByDescending(l => l.CreatedAt)
                 .Take(6)
                 .Select(l => new ActivityRow(l.Action, l.Entity, l.Details ?? "", l.CreatedAt))
-                .ToListAsync(),
-
-            OpenSupport = await _db.SupportMessages.CountAsync(s => s.Status == "Open"),
-            PendingDeletions = await _db.DeletionRequests.CountAsync(d => d.Status == "Pending"),
-            InReviewContent = await _db.ContentItems.CountAsync(c => c.Status == "InReview")
+                .ToListAsync()
         };
 
         // 30-day active children
@@ -65,18 +61,6 @@ public class DashboardController : Controller
             .Select(x => new DailyPoint(x.Letter, Math.Round(x.Avg, 1)))
             .ToList();
 
-        // Alerts
-        var alerts = new List<AlertRow>();
-        if (vm.PendingApplicationCount > 0)
-            alerts.Add(new AlertRow("warning", $"{vm.PendingApplicationCount} therapist application(s) awaiting review", "Therapists", "Applications"));
-        if (vm.InReviewContent > 0)
-            alerts.Add(new AlertRow("info", $"{vm.InReviewContent} content item(s) in review", "ContentReview", "Index"));
-        if (vm.OpenSupport > 0)
-            alerts.Add(new AlertRow("info", $"{vm.OpenSupport} open support message(s)", "Support", "Index"));
-        if (vm.PendingDeletions > 0)
-            alerts.Add(new AlertRow("danger", $"{vm.PendingDeletions} account deletion request(s) to process", "DeletionRequests", "Index"));
-        vm.Alerts = alerts;
-
         ViewData["PendingCount"] = vm.PendingApplicationCount;
         return View(vm);
     }
@@ -90,17 +74,12 @@ public class DashboardViewModel
     public int PendingApplicationCount { get; set; }
     public int AttemptsToday { get; set; }
     public int SessionsThisWeek { get; set; }
-    public int OpenSupport { get; set; }
-    public int PendingDeletions { get; set; }
-    public int InReviewContent { get; set; }
     public List<DailyPoint> ActiveChildren { get; set; } = new();
     public List<DailyPoint> AccuracyBySound { get; set; } = new();
     public List<PendingApprovalRow> PendingApprovals { get; set; } = new();
     public List<ActivityRow> RecentActivity { get; set; } = new();
-    public List<AlertRow> Alerts { get; set; } = new();
 }
 
 public record DailyPoint(string Label, decimal Value);
 public record PendingApprovalRow(Guid Id, string Name, string Specialization, DateTime AppliedAt, bool EmailVerified);
 public record ActivityRow(string Action, string Entity, string Details, DateTime At);
-public record AlertRow(string Kind, string Message, string Controller, string Action);

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -47,7 +48,23 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("SupportRoles", p => p.RequireRole(AdminRoles.SuperAdmin, AdminRoles.SupportAgent));
 });
 
+// Behind a hosting proxy (Railway, Render, etc.) TLS ends at the proxy; trust its
+// X-Forwarded-* headers so the app knows the original request was HTTPS.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownNetworks.Clear();
+    o.KnownProxies.Clear();
+});
+
+// Hosts like Railway tell the app which port to use through $PORT.
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(port))
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 // Make sure the seeded admin account can log in on first run.
 using (var scope = app.Services.CreateScope())
@@ -66,7 +83,7 @@ using (var scope = app.Services.CreateScope())
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
 

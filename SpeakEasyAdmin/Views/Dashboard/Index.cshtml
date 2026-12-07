@@ -1,7 +1,6 @@
 @model SpeakEasyAdmin.Controllers.DashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
-    var chip = new Dictionary<string, string> { ["warning"] = "chip-amber", ["info"] = "chip-teal", ["danger"] = "chip-red" };
 }
 <div class="page-head">
     <div>
@@ -9,21 +8,6 @@
         <div class="subtitle">Overview of SpeakEasy activity</div>
     </div>
 </div>
-
-@if (Model.Alerts.Count > 0)
-{
-    <div class="row g-2 mb-3">
-        @foreach (var a in Model.Alerts)
-        {
-            <div class="col-md-4">
-                <a class="d-flex align-items-center gap-2 text-decoration-none card p-2 px-3" asp-controller="@a.Controller" asp-action="@a.Action" style="border-left:4px solid @(a.Kind == "danger" ? "var(--se-red)" : a.Kind == "warning" ? "#9A6700" : "var(--se-teal-600)");">
-                    <span class="chip @chip[a.Kind]">@a.Kind.ToUpper()</span>
-                    <span class="small text-dark">@a.Message</span>
-                </a>
-            </div>
-        }
-    </div>
-}
 
 <div class="row g-3 mb-3">
     <div class="col-6 col-lg-2"><div class="stat-card"><div class="icon"><i class="bi bi-people"></i></div><div><div class="value">@Model.ParentCount</div><div class="label">Parents</div></div></div></div>
