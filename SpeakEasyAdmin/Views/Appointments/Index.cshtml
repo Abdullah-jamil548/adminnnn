@@ -1,0 +1,78 @@
+@model PagedResult<Appointment>
+@{
+    ViewData["Title"] = "Appointments";
+    var status = ViewBag.Status as string;
+    var when = ViewBag.When as string;
+    var therapistId = ViewBag.TherapistId as Guid?;
+    string[] statuses = { "Scheduled", "Completed", "Cancelled", "NoShow" };
+}
+<div class="page-head">
+    <div>
+        <h1>Appointments</h1>
+        <div class="subtitle">Therapy sessions booked through the apps (times in PKT)</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <select name="when" class="form-select form-select-sm">
+                    <option value="">All dates</option>
+                    <option value="upcoming" selected="@(when == "upcoming")">Upcoming</option>
+                    <option value="past" selected="@(when == "past")">Past</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All statuses</option>
+                    @foreach (var s in statuses) { <option value="@s" selected="@(s == status)">@s</option> }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="therapistId" class="form-select form-select-sm">
+                    <option value="">All therapists</option>
+                    @foreach (var t in (List<IdName>)ViewBag.Therapists) { <option value="@t.Id" selected="@(t.Id == therapistId)">@t.FullName</option> }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2"><button class="btn btn-sm btn-teal"><i class="bi bi-funnel"></i> Filter</button><a asp-action="Index" class="btn btn-sm btn-light">Clear</a></div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Items.Count == 0)
+        {
+            <partial name="_Empty" model="@(("calendar2-check", "No appointments found", (string?)null))" />
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>When</th><th>Therapist</th><th>Child</th><th>Parent</th><th>Mode</th><th>Fee</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.Items)
+                        {
+                            <tr>
+                                <td class="small">@Ui.Pkt(a.ScheduledAt, "ddd dd MMM, HH:mm")</td>
+                                <td><a asp-controller="Therapists" asp-action="Details" asp-route-id="@a.TherapistId" class="text-decoration-none">@a.Therapist?.FullName</a></td>
+                                <td><a asp-controller="Parents" asp-action="Child" asp-route-id="@a.ChildId" class="text-decoration-none">@a.Child?.Name</a></td>
+                                <td class="small">@a.Child?.Parent?.FullName</td>
+                                <td class="small"><i class="bi @(a.Mode == "Online" ? "bi-camera-video" : "bi-geo-alt")"></i> @a.Mode</td>
+                                <td class="small">@Ui.Money(a.FeeAmount)</td>
+                                <td><span class="chip @Ui.ChipClass(a.Status)">@a.Status</span></td>
+                                <td class="text-end">
+                                    @if (a.Status == "Scheduled" && a.ScheduledAt > DateTime.UtcNow)
+                                    {
+                                        <form asp-action="Cancel" asp-route-id="@a.Id" method="post" class="confirm-form" data-confirm="Cancel this appointment?">
+                                            <button class="btn btn-sm btn-soft-danger">Cancel</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_Pager" model="Model" />
+    </div>
+</div>

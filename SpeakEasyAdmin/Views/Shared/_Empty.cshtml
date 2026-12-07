@@ -1,0 +1,9 @@
+@model (string Icon, string Title, string? Text)
+<div class="empty-state">
+    <i class="bi bi-@Model.Icon"></i>
+    <h6>@Model.Title</h6>
+    @if (!string.IsNullOrEmpty(Model.Text))
+    {
+        <p class="small mb-0">@Model.Text</p>
+    }
+</div>

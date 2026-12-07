@@ -1,0 +1,167 @@
+@model SpeakEasyAdmin.Controllers.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var chip = new Dictionary<string, string> { ["warning"] = "chip-amber", ["info"] = "chip-teal", ["danger"] = "chip-red" };
+}
+<div class="page-head">
+    <div>
+        <h1>Dashboard</h1>
+        <div class="subtitle">Overview of SpeakEasy activity</div>
+    </div>
+</div>
+
+@if (Model.Alerts.Count > 0)
+{
+    <div class="row g-2 mb-3">
+        @foreach (var a in Model.Alerts)
+        {
+            <div class="col-md-4">
+                <a class="d-flex align-items-center gap-2 text-decoration-none card p-2 px-3" asp-controller="@a.Controller" asp-action="@a.Action" style="border-left:4px solid @(a.Kind == "danger" ? "var(--se-red)" : a.Kind == "warning" ? "#9A6700" : "var(--se-teal-600)");">
+                    <span class="chip @chip[a.Kind]">@a.Kind.ToUpper()</span>
+                    <span class="small text-dark">@a.Message</span>
+                </a>
+            </div>
+        }
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-2"><div class="stat-card"><div class="icon"><i class="bi bi-people"></i></div><div><div class="value">@Model.ParentCount</div><div class="label">Parents</div></div></div></div>
+    <div class="col-6 col-lg-2"><div class="stat-card"><div class="icon"><i class="bi bi-emoji-smile"></i></div><div><div class="value">@Model.ChildCount</div><div class="label">Children</div></div></div></div>
+    <div class="col-6 col-lg-2"><div class="stat-card"><div class="icon"><i class="bi bi-person-badge"></i></div><div><div class="value">@Model.ApprovedTherapistCount</div><div class="label">Approved therapists</div></div></div></div>
+    <div class="col-6 col-lg-2"><div class="stat-card"><div class="icon"><i class="bi bi-hourglass-split"></i></div><div><div class="value">@Model.PendingApplicationCount</div><div class="label">Pending applications</div></div></div></div>
+    <div class="col-6 col-lg-2"><div class="stat-card"><div class="icon"><i class="bi bi-mic"></i></div><div><div class="value">@Model.AttemptsToday</div><div class="label">Attempts today</div></div></div></div>
+    <div class="col-6 col-lg-2"><div class="stat-card"><div class="icon"><i class="bi bi-calendar2-week"></i></div><div><div class="value">@Model.SessionsThisWeek</div><div class="label">Sessions this week</div></div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-graph-up me-2"></i>Active children (last 30 days)</div>
+            <div class="card-body">
+                @if (Model.ActiveChildren.Count == 0)
+                {
+                    <div class="empty-state"><i class="bi bi-graph-up"></i><h6>No practice data yet</h6></div>
+                }
+                else
+                {
+                    <canvas id="activeChart" height="90"></canvas>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Average accuracy by sound</div>
+            <div class="card-body">
+                @if (Model.AccuracyBySound.Count == 0)
+                {
+                    <div class="empty-state"><i class="bi bi-bar-chart"></i><h6>No attempts recorded yet</h6></div>
+                }
+                else
+                {
+                    <canvas id="soundChart" height="90"></canvas>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-hourglass-split me-2"></i>Pending approvals</span>
+                <a asp-controller="Therapists" asp-action="Applications" class="small text-decoration-none">View all</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.PendingApprovals.Count == 0)
+                {
+                    <div class="empty-state"><i class="bi bi-check2-circle"></i><h6>All caught up</h6><p class="small mb-0">No applications waiting.</p></div>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var p in Model.PendingApprovals)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold small">@p.Name</div>
+                                    <div class="text-muted" style="font-size:.75rem;">@p.Specialization &middot; applied @p.AppliedAt.ToString("dd MMM")</div>
+                                </div>
+                                @if (p.EmailVerified)
+                                {<span class="chip chip-green">Verified</span>}
+                                else
+                                {<span class="chip chip-grey">Unverified</span>}
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="bi bi-activity me-2"></i>Recent activity</div>
+            <div class="card-body p-0">
+                @if (Model.RecentActivity.Count == 0)
+                {
+                    <div class="empty-state"><i class="bi bi-activity"></i><h6>No activity yet</h6></div>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var r in Model.RecentActivity)
+                        {
+                            <li class="list-group-item">
+                                <div class="small fw-semibold">@r.Action</div>
+                                <div class="text-muted" style="font-size:.75rem;">@r.Entity &middot; @r.At.ToString("dd MMM HH:mm")</div>
+                                @if (!string.IsNullOrEmpty(r.Details))
+                                {<div class="text-muted" style="font-size:.72rem;">@r.Details</div>}
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        Chart.defaults.color = '#5B6B68';
+        Chart.defaults.font.family = 'Inter, sans-serif';
+        @if (Model.ActiveChildren.Count > 0)
+        {
+            <text>
+            new Chart(document.getElementById('activeChart'), {
+                type: 'line',
+                data: {
+                    labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ActiveChildren.Select(p => p.Label))),
+                    datasets: [{
+                        label: 'Active children',
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ActiveChildren.Select(p => p.Value))),
+                        borderColor: '#217A6C',
+                        backgroundColor: 'rgba(33,122,108,.12)',
+                        fill: true,
+                        tension: .35,
+                        pointRadius: 2
+                    }]
+                },
+                options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+            </text>
+        }
+        @if (Model.AccuracyBySound.Count > 0)
+        {
+            <text>
+            new Chart(document.getElementById('soundChart'), {
+                type: 'bar',
+                data: {
+                    labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AccuracyBySound.Select(p => p.Label))),
+                    datasets: [{
+                        label: 'Avg accuracy %',
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AccuracyBySound.Select(p => p.Value))),
+                        backgroundColor: '#2E9687',
+                        borderRadius: 6
+                    }]
+                },
+                options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } }
+            });
+            </text>
+        }
+    </script>
+}

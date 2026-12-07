@@ -1,0 +1,69 @@
+@model SearchViewModel
+@{
+    ViewData["Title"] = "Search";
+}
+<div class="page-head">
+    <div>
+        <h1>Search</h1>
+        <div class="subtitle">@(Model.Q.Length < 2 ? "Type at least 2 characters in the search bar." : $"{Model.Total} result(s) for \"{Model.Q}\"")</div>
+    </div>
+</div>
+
+@if (Model.Q.Length >= 2 && Model.Total == 0)
+{
+    <div class="card"><partial name="_Empty" model="@(("search", "Nothing found", (string?)"Try a name, email, phone number or doctor code."))" /></div>
+}
+
+<div class="row g-3">
+    @if (Model.Therapists.Count > 0)
+    {
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-person-badge me-2"></i>Therapists</div>
+                <div class="list-group list-group-flush">
+                    @foreach (var t in Model.Therapists)
+                    {
+                        <a asp-controller="Therapists" asp-action="Details" asp-route-id="@t.Id" class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between"><span class="fw-semibold">@t.FullName</span><span class="chip @Ui.ChipClass(t.Status)">@t.Status</span></div>
+                            <div class="small text-muted">@t.Email &middot; <code>@t.DoctorCode</code></div>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+    @if (Model.Parents.Count > 0)
+    {
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-people me-2"></i>Parents</div>
+                <div class="list-group list-group-flush">
+                    @foreach (var p in Model.Parents)
+                    {
+                        <a asp-controller="Parents" asp-action="Details" asp-route-id="@p.Id" class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between"><span class="fw-semibold">@p.FullName</span><span class="chip @Ui.ChipClass(p.Status)">@p.Status</span></div>
+                            <div class="small text-muted">@p.Email</div>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+    @if (Model.Children.Count > 0)
+    {
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-emoji-smile me-2"></i>Children</div>
+                <div class="list-group list-group-flush">
+                    @foreach (var c in Model.Children)
+                    {
+                        <a asp-controller="Parents" asp-action="Child" asp-route-id="@c.Id" class="list-group-item list-group-item-action">
+                            <div class="fw-semibold">@c.Name</div>
+                            <div class="small text-muted">Parent: @c.Parent?.FullName</div>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

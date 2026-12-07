@@ -1,0 +1,168 @@
+@using Microsoft.AspNetCore.Authorization
+@using SpeakEasyAdmin.Services
+@inject IAuthorizationService Auth
+@{
+    var current = (ViewContext.RouteData.Values["controller"]?.ToString() ?? "");
+    var user = ViewContext.HttpContext.User;
+    bool InNav(string controller) => current.Equals(controller, StringComparison.OrdinalIgnoreCase);
+    var isSuper = user.IsInRole("SuperAdmin");
+    var isContent = isSuper || user.IsInRole("ContentReviewer");
+    var isSupport = isSuper || user.IsInRole("SupportAgent");
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] ?? "SpeakEasy Admin")</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <div class="se-sidebar" id="sidebar">
+        <div class="brand">
+            <span class="badge-app"><i class="bi bi-mic"></i></span>
+            <span>SpeakEasy Admin</span>
+        </div>
+        <nav class="nav flex-column pb-4">
+            <a class="nav-link @(InNav("Dashboard") ? "active" : "")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+
+            <div class="nav-section">People</div>
+            <a class="nav-link @(InNav("Therapists") ? "active" : "")" asp-controller="Therapists" asp-action="Index"><i class="bi bi-person-badge"></i> Therapists</a>
+            <a class="nav-link @(InNav("Parents") ? "active" : "")" asp-controller="Parents" asp-action="Index"><i class="bi bi-people"></i> Parents &amp; Children</a>
+            <a class="nav-link @(InNav("DeletionRequests") ? "active" : "")" asp-controller="DeletionRequests" asp-action="Index"><i class="bi bi-trash3"></i> Deletion Requests</a>
+
+            @if (isContent)
+            {
+                <div class="nav-section">Content</div>
+                <a class="nav-link @(InNav("Sounds") ? "active" : "")" asp-controller="Sounds" asp-action="Index"><i class="bi bi-soundwave"></i> Sounds Library</a>
+                <a class="nav-link @(InNav("ContentItems") ? "active" : "")" asp-controller="ContentItems" asp-action="Index"><i class="bi bi-journal-text"></i> Content Items</a>
+                <a class="nav-link @(InNav("ContentReview") ? "active" : "")" asp-controller="ContentReview" asp-action="Index"><i class="bi bi-check2-square"></i> Review &amp; Publish</a>
+                @if (isSuper)
+                {
+                    <a class="nav-link @(InNav("ScoringSettings") ? "active" : "")" asp-controller="ScoringSettings" asp-action="Index"><i class="bi bi-sliders"></i> Scoring Settings</a>
+                }
+            }
+
+            <div class="nav-section">Insights</div>
+            <a class="nav-link @(InNav("Analytics") && ViewContext.RouteData.Values["action"]?.ToString() == "Practice" ? "active" : "")" asp-controller="Analytics" asp-action="Practice"><i class="bi bi-graph-up"></i> Practice Analytics</a>
+            <a class="nav-link @(InNav("Analytics") && ViewContext.RouteData.Values["action"]?.ToString() == "Therapists" ? "active" : "")" asp-controller="Analytics" asp-action="Therapists"><i class="bi bi-person-lines-fill"></i> Therapist &amp; Appointments</a>
+            <a class="nav-link @(InNav("Analytics") && ViewContext.RouteData.Values["action"]?.ToString() == "Growth" ? "active" : "")" asp-controller="Analytics" asp-action="Growth"><i class="bi bi-graph-up-arrow"></i> User Growth</a>
+
+            <div class="nav-section">Oversight</div>
+            <a class="nav-link @(InNav("Links") ? "active" : "")" asp-controller="Links" asp-action="Index"><i class="bi bi-link-45deg"></i> Links &amp; Requests</a>
+            <a class="nav-link @(InNav("Appointments") ? "active" : "")" asp-controller="Appointments" asp-action="Index"><i class="bi bi-calendar2-check"></i> Appointments</a>
+            <a class="nav-link @(InNav("Ratings") ? "active" : "")" asp-controller="Ratings" asp-action="Index"><i class="bi bi-star"></i> Ratings &amp; Reviews</a>
+
+            @if (isSupport)
+            {
+                <div class="nav-section">Communication</div>
+                <a class="nav-link @(InNav("DailyTips") ? "active" : "")" asp-controller="DailyTips" asp-action="Index"><i class="bi bi-lightbulb"></i> Daily Tips</a>
+                <a class="nav-link @(InNav("Notifications") ? "active" : "")" asp-controller="Notifications" asp-action="Index"><i class="bi bi-megaphone"></i> Notifications</a>
+                <a class="nav-link @(InNav("Support") ? "active" : "")" asp-controller="Support" asp-action="Index">
+                    <i class="bi bi-life-preserver"></i> Support Inbox
+                </a>
+                <a class="nav-link coming-soon" href="#" onclick="return false;"><i class="bi bi-chat-dots"></i> AI Chatbot <span class="badge chip chip-grey">Soon</span></a>
+                <a class="nav-link coming-soon" href="#" onclick="return false;"><i class="bi bi-chat-left-text"></i> In-App Chat <span class="badge chip chip-grey">Soon</span></a>
+            }
+
+            @if (isSuper)
+            {
+                <div class="nav-section">System</div>
+                <a class="nav-link @(InNav("AdminUsers") ? "active" : "")" asp-controller="AdminUsers" asp-action="Index"><i class="bi bi-shield-lock"></i> Admin Users &amp; Roles</a>
+                <a class="nav-link @(InNav("AuditLog") ? "active" : "")" asp-controller="AuditLog" asp-action="Index"><i class="bi bi-clipboard-data"></i> Audit Log</a>
+                <a class="nav-link @(InNav("SystemSettings") ? "active" : "")" asp-controller="SystemSettings" asp-action="Index"><i class="bi bi-gear"></i> Settings</a>
+            }
+        </nav>
+    </div>
+
+    <div class="se-topbar">
+        <button class="btn btn-link text-secondary d-lg-none p-0 me-2" onclick="document.getElementById('sidebar').classList.toggle('show')">
+            <i class="bi bi-list fs-4"></i>
+        </button>
+        <form class="se-search d-none d-md-block" method="get" asp-controller="Search" asp-action="Index">
+            <i class="bi bi-search"></i>
+            <input type="search" name="q" value="@Context.Request.Query["q"]" class="form-control" placeholder="Search therapists, parents, children..." />
+        </form>
+        <div class="ms-auto d-flex align-items-center gap-3">
+            <div class="dropdown">
+                <button class="btn btn-link text-secondary position-relative p-0" data-bs-toggle="dropdown">
+                    <i class="bi bi-bell fs-5"></i>
+                    @if ((int)(ViewData["PendingCount"] ?? 0) > 0)
+                    {
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">@ViewData["PendingCount"]</span>
+                    }
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow" style="min-width: 260px;">
+                    <li><h6 class="dropdown-header">Pending approvals</h6></li>
+                    @if ((int)(ViewData["PendingCount"] ?? 0) > 0)
+                    {
+                        <li>
+                            <a class="dropdown-item d-flex justify-content-between" asp-controller="Therapists" asp-action="Applications">
+                                <span>@ViewData["PendingCount"] therapist application(s)</span>
+                                <span class="chip chip-amber">Pending</span>
+                            </a>
+                        </li>
+                    }
+                    else
+                    {
+                        <li><span class="dropdown-item text-muted small">Nothing pending. All caught up.</span></li>
+                    }
+                </ul>
+            </div>
+            <div class="dropdown">
+                <button class="btn btn-link d-flex align-items-center gap-2 p-0" data-bs-toggle="dropdown">
+                    <span class="avatar-circle">@user.DisplayName()[0..1].ToUpper()</span>
+                    <span class="d-none d-md-inline small fw-semibold">@user.DisplayName()</span>
+                    <i class="bi bi-chevron-down small text-secondary"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow">
+                    <li><span class="dropdown-item-text small text-muted">@user.Email()</span></li>
+                    <li><hr class="dropdown-divider" /></li>
+                    <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword"><i class="bi bi-key me-2"></i>Change password</a></li>
+                    <li>
+                        <form asp-controller="Account" asp-action="Logout" method="post" id="logoutForm">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2"></i>Sign out</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <main class="se-main">
+        @RenderBody()
+    </main>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastZone">
+        @if (TempData["Flash"] is string flash)
+        {
+            var kind = TempData["FlashKind"] as string ?? "success";
+            <div class="toast align-items-center text-bg-@kind border-0 show" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body">@flash</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.confirm-form').forEach(function (form) {
+                form.addEventListener('submit', function (e) {
+                    var msg = form.getAttribute('data-confirm') || 'Are you sure?';
+                    if (!confirm(msg)) e.preventDefault();
+                });
+            });
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

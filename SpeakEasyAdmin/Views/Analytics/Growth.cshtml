@@ -1,0 +1,74 @@
+@model GrowthViewModel
+@{
+    ViewData["Title"] = "User growth";
+    string J(object o) => System.Text.Json.JsonSerializer.Serialize(o);
+}
+<div class="page-head">
+    <div>
+        <h1>User growth</h1>
+        <div class="subtitle">Sign-ups and engagement over the last 12 months</div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg"><div class="stat-card"><div class="icon"><i class="bi bi-people"></i></div><div><div class="value">@Model.TotalParents</div><div class="label">Parents</div></div></div></div>
+    <div class="col-6 col-lg"><div class="stat-card"><div class="icon"><i class="bi bi-emoji-smile"></i></div><div><div class="value">@Model.TotalChildren</div><div class="label">Children</div></div></div></div>
+    <div class="col-6 col-lg"><div class="stat-card"><div class="icon"><i class="bi bi-person-plus"></i></div><div><div class="value">@Model.NewParents30</div><div class="label">New parents (30 days)</div></div></div></div>
+    <div class="col-6 col-lg"><div class="stat-card"><div class="icon"><i class="bi bi-calendar-week"></i></div><div><div class="value">@Model.Wau</div><div class="label">Weekly active children</div></div></div></div>
+    <div class="col-6 col-lg"><div class="stat-card"><div class="icon"><i class="bi bi-calendar-month"></i></div><div><div class="value">@Model.Mau</div><div class="label">Monthly active children</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-person-plus me-2"></i>New sign-ups per month</div>
+            <div class="card-body" style="height:280px;"><canvas id="signups"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-graph-up-arrow me-2"></i>Total users</div>
+            <div class="card-body" style="height:280px;"><canvas id="cumulative"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-geo-alt me-2"></i>Parents by city</div>
+            <div class="card-body" style="height:260px;">@if (Model.CityCounts.Count == 0) { <partial name="_Empty" model="@(("geo-alt", "No data", (string?)null))" /> } else { <canvas id="cities"></canvas> }</div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-box-arrow-in-right me-2"></i>Sign-in method</div>
+            <div class="card-body" style="height:260px;">@if (Model.ProviderCounts.Count == 0) { <partial name="_Empty" model="@(("box-arrow-in-right", "No data", (string?)null))" /> } else { <canvas id="providers"></canvas> }</div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-cake2 me-2"></i>Children by age</div>
+            <div class="card-body" style="height:260px;">@if (Model.AgeCounts.Count == 0) { <partial name="_Empty" model="@(("cake2", "No data", (string?)null))" /> } else { <canvas id="ages"></canvas> }</div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/charts.js" asp-append-version="true"></script>
+    <script>
+        var months = @Html.Raw(J(Model.MonthLabels));
+        seChart('signups', 'bar', months, [
+            { label: 'Parents', data: @Html.Raw(J(Model.ParentsPerMonth)) },
+            { label: 'Children', data: @Html.Raw(J(Model.ChildrenPerMonth)), color: '#E0A526' },
+            { label: 'Therapist applications', data: @Html.Raw(J(Model.TherapistsPerMonth)), color: '#5B8DEF' }
+        ]);
+        seChart('cumulative', 'line', months, [
+            { label: 'Parents', data: @Html.Raw(J(Model.ParentsCumulative)), fill: false },
+            { label: 'Children', data: @Html.Raw(J(Model.ChildrenCumulative)), color: '#E0A526', fill: false }
+        ]);
+        seChart('cities', 'bar', @Html.Raw(J(Model.CityLabels)), [{ label: 'Parents', data: @Html.Raw(J(Model.CityCounts)) }], { horizontal: true });
+        seChart('providers', 'doughnut', @Html.Raw(J(Model.ProviderLabels)), [{ data: @Html.Raw(J(Model.ProviderCounts)) }]);
+        seChart('ages', 'bar', @Html.Raw(J(Model.AgeLabels)), [{ label: 'Children', data: @Html.Raw(J(Model.AgeCounts)) }]);
+    </script>
+}

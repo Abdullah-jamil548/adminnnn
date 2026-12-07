@@ -1,0 +1,49 @@
+@model PagedResult<DailyTip>
+@{
+    ViewData["Title"] = "Daily tips";
+    var today = DateTime.UtcNow.AddHours(5).Date;
+}
+<div class="page-head">
+    <div>
+        <h1>Daily tips</h1>
+        <div class="subtitle">Short Urdu tips shown to parents on the Parent app home screen</div>
+    </div>
+    <a asp-action="Create" class="btn btn-teal"><i class="bi bi-plus-lg me-1"></i>New tip</a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Items.Count == 0)
+        {
+            <partial name="_Empty" model="@(("lightbulb", "No tips yet", (string?)"Write the first tip for parents."))" />
+        }
+        else
+        {
+            <ul class="list-group list-group-flush">
+                @foreach (var t in Model.Items)
+                {
+                    var isToday = t.TipDate?.Date == today;
+                    <li class="list-group-item @(isToday ? "border-start border-4 border-success" : "")">
+                        <div class="d-flex justify-content-between gap-3">
+                            <div class="flex-grow-1 text-end">
+                                <div class="urdu fw-semibold fs-5">@t.TitleUr</div>
+                                <div class="urdu text-muted">@t.BodyUr</div>
+                            </div>
+                            <div class="text-nowrap small text-end" style="min-width:170px;">
+                                <div>@(t.TipDate?.ToString("dd MMM yyyy") ?? "Any day (rotation)")</div>
+                                @if (isToday) { <span class="chip chip-green">Today</span> }
+                                <span class="chip @(t.IsActive ? "chip-teal" : "chip-grey")">@(t.IsActive ? "Active" : "Inactive")</span>
+                                <div class="mt-2 d-flex gap-1 justify-content-end">
+                                    <a asp-action="Edit" asp-route-id="@t.Id" class="btn btn-sm btn-outline-teal">Edit</a>
+                                    <form asp-action="Toggle" asp-route-id="@t.Id" method="post"><button class="btn btn-sm btn-light" title="@(t.IsActive ? "Deactivate" : "Activate")"><i class="bi @(t.IsActive ? "bi-pause" : "bi-play")"></i></button></form>
+                                    <form asp-action="Delete" asp-route-id="@t.Id" method="post" class="confirm-form" data-confirm="Delete this tip?"><button class="btn btn-sm btn-soft-danger"><i class="bi bi-trash3"></i></button></form>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        <partial name="_Pager" model="Model" />
+    </div>
+</div>

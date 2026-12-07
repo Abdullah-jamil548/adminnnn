@@ -1,0 +1,15 @@
+# Secrets
+.env
+.env.*
+appsettings.*.local.json
+
+# .NET build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# OS / editor
+Thumbs.db
+.DS_Store

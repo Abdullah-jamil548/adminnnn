@@ -1,0 +1,66 @@
+@model ScoringForm
+@{
+    ViewData["Title"] = "Scoring settings";
+}
+<div class="page-head">
+    <div>
+        <h1>Scoring settings</h1>
+        <div class="subtitle">How the Parent app grades a child's pronunciation and unlocks levels</div>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="PassThreshold" class="form-label small fw-semibold"></label>
+                            <input asp-for="PassThreshold" class="form-control" />
+                            <div class="form-text">Accuracy at or above this counts as a pass.</div>
+                            <span asp-validation-for="PassThreshold" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="WarnThreshold" class="form-label small fw-semibold"></label>
+                            <input asp-for="WarnThreshold" class="form-control" />
+                            <div class="form-text">Between this and the pass score the child sees encouragement.</div>
+                            <span asp-validation-for="WarnThreshold" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="PassesToUnlock" class="form-label small fw-semibold"></label>
+                            <input asp-for="PassesToUnlock" class="form-control" />
+                            <span asp-validation-for="PassesToUnlock" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="MaxAttemptsPerItem" class="form-label small fw-semibold"></label>
+                            <input asp-for="MaxAttemptsPerItem" class="form-control" />
+                            <span asp-validation-for="MaxAttemptsPerItem" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DailyGoalMinutes" class="form-label small fw-semibold"></label>
+                            <input asp-for="DailyGoalMinutes" class="form-control" />
+                            <span asp-validation-for="DailyGoalMinutes" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div class="form-check form-switch">
+                                <input asp-for="StrictMode" class="form-check-input" role="switch" />
+                                <label asp-for="StrictMode" class="form-check-label small"></label>
+                            </div>
+                        </div>
+                    </div>
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mt-2"></div>
+                    <button class="btn btn-teal mt-3">Save settings</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-info-circle me-2"></i>How it works</div>
+            <div class="card-body small text-muted">
+                <p>These values are stored in the <code>app_settings</code> table (keys starting with <code>scoring.</code>). The FastAPI backend and the Parent app read them when grading an attempt.</p>
+                <p class="mb-0">Every change is recorded in the Audit Log.</p>
+            </div>
+        </div>
+    </div>
+</div>

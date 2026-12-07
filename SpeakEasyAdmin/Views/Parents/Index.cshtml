@@ -1,0 +1,60 @@
+@model ParentListViewModel
+@{
+    ViewData["Title"] = "Parents & Children";
+}
+<div class="page-head">
+    <div>
+        <h1>Parents &amp; Children</h1>
+        <div class="subtitle">Parent accounts from the Parent app and their child profiles</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-6"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search parent name, email, phone or child name" /></div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All statuses</option>
+                    <option selected="@(Model.Status == "Active")">Active</option>
+                    <option selected="@(Model.Status == "Suspended")">Suspended</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button class="btn btn-sm btn-teal"><i class="bi bi-search"></i> Search</button>
+                <a asp-action="Index" class="btn btn-sm btn-light">Clear</a>
+            </div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Result.Items.Count == 0)
+        {
+            <partial name="_Empty" model="@(("people", "No parents found", (string?)"Parents appear here after they sign up in the Parent app."))" />
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Parent</th><th>Phone</th><th>City</th><th>Sign-in</th><th>Children</th><th>Joined</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var row in Model.Result.Items)
+                        {
+                            var p = row.Parent;
+                            <tr>
+                                <td><div class="fw-semibold">@p.FullName @if (p.IsVerified) { <i class="bi bi-patch-check-fill text-success" title="Verified"></i> }</div><div class="small text-muted">@p.Email</div></td>
+                                <td class="small">@(p.Phone ?? "—")</td>
+                                <td class="small">@(p.City ?? "—")</td>
+                                <td class="small">@p.AuthProvider</td>
+                                <td class="small">@row.ChildCount</td>
+                                <td class="small">@Ui.Pkt(p.CreatedAt, "dd MMM yyyy")</td>
+                                <td><span class="chip @Ui.ChipClass(p.Status)">@p.Status</span></td>
+                                <td class="text-end"><a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-teal">View</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_Pager" model="Model.Result" />
+    </div>
+</div>

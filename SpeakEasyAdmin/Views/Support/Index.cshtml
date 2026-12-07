@@ -1,0 +1,60 @@
+@model PagedResult<SupportMessage>
+@{
+    ViewData["Title"] = "Support inbox";
+    var status = ViewBag.Status as string;
+    var counts = ViewBag.Counts as Dictionary<string, int> ?? new();
+    var mine = (bool)ViewBag.Mine;
+    string[] tabs = { "Open", "InProgress", "Resolved", "All" };
+}
+<div class="page-head">
+    <div>
+        <h1>Support inbox</h1>
+        <div class="subtitle">Messages parents send from the Parent app</div>
+    </div>
+</div>
+
+<div class="d-flex gap-2 mb-3 flex-wrap">
+    @foreach (var t in tabs)
+    {
+        var c = t == "All" ? counts.Values.Sum() : counts.GetValueOrDefault(t);
+        <a asp-action="Index" asp-route-status="@t" asp-route-mine="@mine" class="btn btn-sm @(status == t ? "btn-teal" : "btn-outline-teal")">@(t == "InProgress" ? "In progress" : t) <span class="opacity-75">(@c)</span></a>
+    }
+    <a asp-action="Index" asp-route-status="@status" asp-route-mine="@(!mine)" class="btn btn-sm ms-auto @(mine ? "btn-teal" : "btn-light")"><i class="bi bi-person me-1"></i>Assigned to me</a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form method="get" class="row g-2">
+            <input type="hidden" name="status" value="@status" />
+            <input type="hidden" name="mine" value="@mine.ToString().ToLower()" />
+            <div class="col-md-6"><input name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Search subject, parent or message" /></div>
+            <div class="col-md-3 d-flex gap-2"><button class="btn btn-sm btn-teal"><i class="bi bi-search"></i> Search</button></div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Items.Count == 0)
+        {
+            <partial name="_Empty" model="@(("life-preserver", "Inbox is clear", (string?)"No messages match this view."))" />
+        }
+        else
+        {
+            <ul class="list-group list-group-flush">
+                @foreach (var m in Model.Items)
+                {
+                    <a asp-action="Details" asp-route-id="@m.Id" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between gap-2">
+                            <div class="@(m.Status == "Open" ? "fw-semibold" : "")">@m.Subject</div>
+                            <span class="small text-muted text-nowrap">@Ui.Ago(m.CreatedAt)</span>
+                        </div>
+                        <div class="small text-muted text-truncate" style="max-width:720px;">@m.ParentName &middot; @m.Message</div>
+                        <div class="mt-1">
+                            <span class="chip @Ui.ChipClass(m.Status)">@(m.Status == "InProgress" ? "In progress" : m.Status)</span>
+                            @if (m.AssignedTo != null) { <span class="chip chip-grey"><i class="bi bi-person"></i> @m.AssignedTo</span> }
+                        </div>
+                    </a>
+                }
+            </ul>
+        }
+        <partial name="_Pager" model="Model" />
+    </div>
+</div>

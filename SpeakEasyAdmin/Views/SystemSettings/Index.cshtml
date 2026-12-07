@@ -1,0 +1,63 @@
+@model Dictionary<string, string>
+@{
+    ViewData["Title"] = "Settings";
+    var groups = SystemSettingsController.Fields.GroupBy(f => f.Group).ToList();
+}
+<div class="page-head">
+    <div>
+        <h1>Settings</h1>
+        <div class="subtitle">App-wide settings, public pages and email templates</div>
+    </div>
+</div>
+
+<form method="post">
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        @for (var i = 0; i < groups.Count; i++)
+        {
+            <li class="nav-item"><button type="button" class="nav-link @(i == 0 ? "active" : "")" data-bs-toggle="tab" data-bs-target="#tab-@i">@groups[i].Key</button></li>
+        }
+    </ul>
+    <div class="tab-content">
+        @for (var i = 0; i < groups.Count; i++)
+        {
+            <div class="tab-pane fade @(i == 0 ? "show active" : "")" id="tab-@i">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="row g-3">
+                            @foreach (var f in groups[i])
+                            {
+                                var name = f.Key.Replace('.', '_');
+                                var value = Model.TryGetValue(f.Key, out var v) ? v : f.Default;
+                                if (f.Type == "switch")
+                                {
+                                    <div class="col-md-6">
+                                        <div class="form-check form-switch">
+                                            <input type="checkbox" class="form-check-input" role="switch" id="@name" name="@name" value="true" checked="@(value == "true")" />
+                                            <label class="form-check-label small" for="@name">@f.Label</label>
+                                        </div>
+                                    </div>
+                                }
+                                else if (f.Type == "textarea")
+                                {
+                                    <div class="col-12">
+                                        <label class="form-label small fw-semibold" for="@name">@f.Label</label>
+                                        <textarea class="form-control" id="@name" name="@name" rows="6">@value</textarea>
+                                        @if (f.Key.StartsWith("email.")) { <div class="form-text">Placeholders: <code>{name}</code>, <code>{doctor_code}</code>, <code>{reason}</code>, <code>{link}</code></div> }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold" for="@name">@f.Label</label>
+                                        <input type="@f.Type" class="form-control" id="@name" name="@name" value="@value" />
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+    <button class="btn btn-teal mt-3">Save all settings</button>
+</form>

@@ -1,0 +1,116 @@
+@model ChildDetailsViewModel
+@{
+    var c = Model.Child;
+    ViewData["Title"] = c.Name;
+}
+<div class="page-head">
+    <div>
+        <a asp-action="Details" asp-route-id="@c.ParentId" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> @c.Parent?.FullName</a>
+        <h1 class="mt-1">@c.Name <span class="chip @Ui.ChipClass(c.Status) align-middle ms-1">@c.Status</span></h1>
+        <div class="subtitle">Age @(c.AgeYears?.ToString() ?? "—") @(c.Gender is null ? "" : $"· {c.Gender}") &middot; streak @c.StreakDays days</div>
+    </div>
+    <div>
+        @if (c.Status == "Active")
+        {
+            <form asp-action="SetChildStatus" asp-route-id="@c.Id" asp-route-status="Suspended" method="post" class="confirm-form" data-confirm="Suspend @c.Name's profile?">
+                <button class="btn btn-soft-danger"><i class="bi bi-pause-circle me-1"></i>Suspend profile</button>
+            </form>
+        }
+        else
+        {
+            <form asp-action="SetChildStatus" asp-route-id="@c.Id" asp-route-status="Active" method="post"><button class="btn btn-teal">Reactivate profile</button></form>
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Progress by sound</div>
+            <div class="card-body p-0">
+                @if (Model.BySound.Count == 0)
+                {
+                    <partial name="_Empty" model="@(("mic", "No practice yet", (string?)null))" />
+                }
+                else
+                {
+                    <table class="table mb-0">
+                        <thead><tr><th>Sound</th><th>Attempts</th><th>Passed</th><th>Avg accuracy</th><th>Highest level</th></tr></thead>
+                        <tbody>
+                            @foreach (var s in Model.BySound)
+                            {
+                                <tr>
+                                    <td class="urdu fs-5">@s.Letter</td>
+                                    <td class="small">@s.Attempts</td>
+                                    <td class="small">@s.Passed</td>
+                                    <td style="min-width:160px;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress flex-grow-1" style="height:6px;"><div class="progress-bar" style="width:@s.AvgAccuracy%;background:var(--se-teal-500)"></div></div>
+                                            <span class="small">@s.AvgAccuracy%</span>
+                                        </div>
+                                    </td>
+                                    <td class="small">@Ui.LevelName(s.MaxLevel)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="bi bi-clock-history me-2"></i>Recent attempts</div>
+            <div class="card-body p-0">
+                @if (Model.RecentAttempts.Count == 0)
+                {
+                    <partial name="_Empty" model="@(("clock-history", "No attempts yet", (string?)null))" />
+                }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>When (PKT)</th><th>Sound</th><th>Level</th><th>Accuracy</th><th>Result</th></tr></thead>
+                        <tbody>
+                            @foreach (var a in Model.RecentAttempts)
+                            {
+                                <tr>
+                                    <td class="small">@Ui.Pkt(a.CreatedAt)</td>
+                                    <td class="urdu">@a.Sound?.Letter</td>
+                                    <td class="small">@Ui.LevelName(a.Level)</td>
+                                    <td class="small">@a.Accuracy%</td>
+                                    <td>@if (a.Passed) { <span class="chip chip-green">Passed</span> } else { <span class="chip chip-amber">Retry</span> }</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-link-45deg me-2"></i>Therapist links</div>
+            <ul class="list-group list-group-flush">
+                @if (Model.Links.Count == 0) { <li class="list-group-item small text-muted">Not linked to any therapist.</li> }
+                @foreach (var l in Model.Links)
+                {
+                    <li class="list-group-item small d-flex justify-content-between align-items-center">
+                        <a asp-controller="Therapists" asp-action="Details" asp-route-id="@l.TherapistId">@l.Therapist?.FullName</a>
+                        <span class="chip @Ui.ChipClass(l.Status)">@l.Status</span>
+                    </li>
+                }
+            </ul>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="bi bi-calendar2-check me-2"></i>Appointments</div>
+            <ul class="list-group list-group-flush">
+                @if (Model.Appointments.Count == 0) { <li class="list-group-item small text-muted">No appointments.</li> }
+                @foreach (var a in Model.Appointments)
+                {
+                    <li class="list-group-item small d-flex justify-content-between align-items-center">
+                        <div><div>@Ui.Pkt(a.ScheduledAt)</div><div class="text-muted">@a.Therapist?.FullName &middot; @a.Mode</div></div>
+                        <span class="chip @Ui.ChipClass(a.Status)">@a.Status</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

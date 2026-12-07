@@ -1,0 +1,72 @@
+@model TherapistListViewModel
+@{
+    ViewData["Title"] = "Therapists";
+    string[] statuses = { "Approved", "Pending", "Rejected", "Suspended" };
+}
+<div class="page-head">
+    <div>
+        <h1>Therapists</h1>
+        <div class="subtitle">All registered speech therapists and their status</div>
+    </div>
+    <a asp-action="Applications" class="btn btn-teal"><i class="bi bi-hourglass-split me-1"></i>Pending applications <span class="badge bg-light text-dark ms-1">@Model.Count("Pending")</span></a>
+</div>
+
+<div class="d-flex gap-2 mb-3 flex-wrap">
+    <a asp-action="Index" class="btn btn-sm @(string.IsNullOrEmpty(Model.Status) ? "btn-teal" : "btn-outline-teal")">All <span class="opacity-75">(@Model.Counts.Values.Sum())</span></a>
+    @foreach (var s in statuses)
+    {
+        <a asp-action="Index" asp-route-status="@s" class="btn btn-sm @(Model.Status == s ? "btn-teal" : "btn-outline-teal")">@s <span class="opacity-75">(@Model.Count(s))</span></a>
+    }
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-center">
+            <input type="hidden" name="status" value="@Model.Status" />
+            <div class="col-md-6"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search name, email, doctor code, specialization" /></div>
+            <div class="col-md-3">
+                <select name="city" class="form-select form-select-sm">
+                    <option value="">All cities</option>
+                    @foreach (var c in Model.Cities)
+                    {
+                        <option value="@c" selected="@(c == Model.City)">@c</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button class="btn btn-sm btn-teal"><i class="bi bi-search"></i> Search</button>
+                <a asp-action="Index" class="btn btn-sm btn-light">Clear</a>
+            </div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Result.Items.Count == 0)
+        {
+            <partial name="_Empty" model="@(("person-badge", "No therapists found", (string?)"Try a different search or filter."))" />
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Name</th><th>Specialization</th><th>City</th><th>Fee</th><th>Rating</th><th>Doctor code</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var t in Model.Result.Items)
+                        {
+                            <tr>
+                                <td><div class="fw-semibold">@t.FullName</div><div class="small text-muted">@t.Email</div></td>
+                                <td class="small">@(t.Specialization ?? "—")</td>
+                                <td class="small">@(t.City ?? "—")</td>
+                                <td class="small">@Ui.Money(t.FeeAmount)</td>
+                                <td class="small">@if (t.Rating.HasValue){<i class="bi bi-star-fill text-warning"></i>} @Ui.Stars(t.Rating)</td>
+                                <td><code>@t.DoctorCode</code></td>
+                                <td><span class="chip @Ui.ChipClass(t.Status)">@t.Status</span></td>
+                                <td class="text-end"><a asp-action="Details" asp-route-id="@t.Id" class="btn btn-sm btn-outline-teal">View</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_Pager" model="Model.Result" />
+    </div>
+</div>

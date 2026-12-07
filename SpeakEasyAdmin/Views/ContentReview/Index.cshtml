@@ -1,0 +1,73 @@
+@model List<ContentItem>
+@{
+    ViewData["Title"] = "Review & publish";
+    var recent = ViewBag.RecentDecisions as List<ContentReview> ?? new();
+}
+<div class="page-head">
+    <div>
+        <h1>Review &amp; publish</h1>
+        <div class="subtitle">Content waiting for approval before it appears in the Parent app</div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        @if (Model.Count == 0)
+        {
+            <div class="card"><partial name="_Empty" model="@(("check2-square", "Review queue is empty", (string?)"Items sent for review from Content Items will appear here."))" /></div>
+        }
+        @foreach (var c in Model)
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="small text-muted">
+                            <span class="urdu fs-5 text-dark me-1">@c.Sound?.Letter</span> @c.Sound?.NameEn &middot; @Ui.LevelName(c.Level)
+                            @if (!string.IsNullOrEmpty(c.PositionInWord)) { <text>&middot; @c.PositionInWord</text> }
+                            &middot; v@(c.Version)
+                        </div>
+                        <span class="small text-muted">submitted @Ui.Ago(c.UpdatedAt)</span>
+                    </div>
+                    <div class="urdu fs-4 text-end my-2">@c.TextUr</div>
+                    @if (!string.IsNullOrEmpty(c.Transliteration)) { <div class="small text-muted">@c.Transliteration</div> }
+                    @if (!string.IsNullOrEmpty(c.ExpectedText) && c.ExpectedText != c.TextUr) { <div class="small mt-1">Expected: <span class="urdu">@c.ExpectedText</span></div> }
+                    <div class="d-flex gap-3 small mt-2">
+                        @if (c.ValidatedByTherapist) { <span class="text-success"><i class="bi bi-patch-check-fill"></i> Validated by therapist</span> } else { <span class="text-muted"><i class="bi bi-patch-question"></i> Not therapist-validated</span> }
+                    </div>
+                    @if (!string.IsNullOrEmpty(c.AudioUrl))
+                    {
+                        <audio controls src="@c.AudioUrl" class="mt-2 w-100" style="height:36px;"></audio>
+                    }
+                    else
+                    {
+                        <div class="small text-warning mt-2"><i class="bi bi-exclamation-triangle"></i> No audio attached</div>
+                    }
+                </div>
+                <div class="card-footer bg-white">
+                    <form method="post" class="d-flex gap-2 flex-wrap align-items-center">
+                        <input name="comment" class="form-control form-control-sm flex-grow-1" style="max-width:420px;" placeholder="Comment (required when requesting changes)" />
+                        <button asp-action="Publish" asp-route-id="@c.Id" class="btn btn-sm btn-teal"><i class="bi bi-check2 me-1"></i>Approve &amp; publish</button>
+                        <button asp-action="RequestChanges" asp-route-id="@c.Id" class="btn btn-sm btn-outline-teal"><i class="bi bi-arrow-return-left me-1"></i>Request changes</button>
+                        <a asp-controller="ContentItems" asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-link ms-auto">Open</a>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-clock-history me-2"></i>Recent decisions</div>
+            <ul class="list-group list-group-flush">
+                @if (recent.Count == 0) { <li class="list-group-item small text-muted">No decisions yet.</li> }
+                @foreach (var r in recent)
+                {
+                    <li class="list-group-item small">
+                        <div class="d-flex justify-content-between"><span class="chip @(r.Action == "Approved" ? "chip-green" : "chip-amber")">@r.Action</span><span class="text-muted">@Ui.Ago(r.CreatedAt)</span></div>
+                        <div class="urdu text-end">@r.ContentItem?.TextUr</div>
+                        <div class="text-muted">@r.Reviewer @if (!string.IsNullOrEmpty(r.Comment)) { <text>: @r.Comment</text> }</div>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,61 @@
+@model PagedResult<DeletionRow>
+@{
+    ViewData["Title"] = "Deletion requests";
+    var status = ViewBag.Status as string;
+}
+<div class="page-head">
+    <div>
+        <h1>Account deletion requests</h1>
+        <div class="subtitle">Parents who asked for their account and their children's data to be erased</div>
+    </div>
+</div>
+
+<div class="d-flex gap-2 mb-3">
+    <a asp-action="Index" asp-route-status="Pending" class="btn btn-sm @(status == "Pending" ? "btn-teal" : "btn-outline-teal")">Pending <span class="opacity-75">(@ViewBag.PendingCount)</span></a>
+    <a asp-action="Index" asp-route-status="Rejected" class="btn btn-sm @(status == "Rejected" ? "btn-teal" : "btn-outline-teal")">Rejected</a>
+    <a asp-action="Index" asp-route-status="All" class="btn btn-sm @(status == "All" ? "btn-teal" : "btn-outline-teal")">All</a>
+</div>
+
+<div class="alert alert-light border small"><i class="bi bi-info-circle me-1"></i>Approving a request <strong>permanently deletes</strong> the parent, all child profiles, practice history, therapist links, appointments and reviews. A record is kept in the Audit Log.</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Items.Count == 0)
+        {
+            <partial name="_Empty" model="@(("trash3", "No requests", (string?)"Nothing to process here."))" />
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead><tr><th>Parent</th><th>Children</th><th>Reason</th><th>Requested</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in Model.Items)
+                        {
+                            var d = row.Request;
+                            <tr>
+                                <td><a asp-controller="Parents" asp-action="Details" asp-route-id="@d.ParentId" class="fw-semibold text-decoration-none">@row.ParentName</a><div class="small text-muted">@row.ParentEmail</div></td>
+                                <td class="small">@row.ChildCount</td>
+                                <td class="small" style="max-width:320px;">@(d.Reason ?? "—")</td>
+                                <td class="small">@Ui.Pkt(d.RequestedAt, "dd MMM yyyy")<div class="text-muted">@Ui.Ago(d.RequestedAt)</div></td>
+                                <td><span class="chip @Ui.ChipClass(d.Status)">@d.Status</span>@if (d.ProcessedBy != null) { <div class="small text-muted">by @d.ProcessedBy</div> }</td>
+                                <td class="text-end text-nowrap">
+                                    @if (d.Status == "Pending")
+                                    {
+                                        <form asp-action="Approve" asp-route-id="@d.Id" method="post" class="d-inline confirm-form" data-confirm="Permanently delete @row.ParentName and ALL their children's data? This cannot be undone.">
+                                            <button class="btn btn-sm btn-danger">Delete data</button>
+                                        </form>
+                                        <form asp-action="Reject" asp-route-id="@d.Id" method="post" class="d-inline confirm-form" data-confirm="Reject this request?">
+                                            <button class="btn btn-sm btn-light">Reject</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_Pager" model="Model" />
+    </div>
+</div>

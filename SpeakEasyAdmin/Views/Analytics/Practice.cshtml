@@ -1,0 +1,87 @@
+@model PracticeAnalyticsViewModel
+@{
+    ViewData["Title"] = "Practice analytics";
+    string J(object o) => System.Text.Json.JsonSerializer.Serialize(o);
+}
+<div class="page-head">
+    <div>
+        <h1>Practice analytics</h1>
+        <div class="subtitle">How children are practising in the Parent app</div>
+    </div>
+    <div class="btn-group">
+        @foreach (var d in new[] { 7, 30, 90 })
+        {
+            <a asp-action="Practice" asp-route-days="@d" class="btn btn-sm @(Model.Days == d ? "btn-teal" : "btn-outline-teal")">@d days</a>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="icon"><i class="bi bi-mic"></i></div><div><div class="value">@Model.TotalAttempts.ToString("N0")</div><div class="label">Attempts</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="icon"><i class="bi bi-emoji-smile"></i></div><div><div class="value">@Model.ActiveChildren</div><div class="label">Active children</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="icon"><i class="bi bi-bullseye"></i></div><div><div class="value">@Model.AvgAccuracy%</div><div class="label">Average accuracy</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="icon"><i class="bi bi-check2-circle"></i></div><div><div class="value">@Model.PassRate%</div><div class="label">Pass rate</div></div></div></div>
+</div>
+
+@if (Model.TotalAttempts == 0)
+{
+    <div class="card"><partial name="_Empty" model="@(("graph-up", "No practice data in this period", (string?)"Charts appear once children start practising."))" /></div>
+}
+else
+{
+    <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-graph-up me-2"></i>Daily activity</div>
+        <div class="card-body" style="height:280px;"><canvas id="daily"></canvas></div>
+    </div>
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header"><i class="bi bi-soundwave me-2"></i>Sounds children find hardest</div>
+                <div class="card-body p-0">
+                    <table class="table mb-0">
+                        <thead><tr><th>Sound</th><th>Attempts</th><th>Avg accuracy</th><th>Pass rate</th></tr></thead>
+                        <tbody>
+                            @foreach (var s in Model.BySound)
+                            {
+                                <tr>
+                                    <td><span class="urdu fs-5 me-2">@s.Letter</span><span class="small text-muted">@s.Name</span></td>
+                                    <td class="small">@s.Attempts</td>
+                                    <td style="min-width:150px;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress flex-grow-1" style="height:6px;"><div class="progress-bar" style="width:@s.AvgAccuracy%;background:@(s.AvgAccuracy < 60 ? "var(--se-red)" : s.AvgAccuracy < 75 ? "#E0A526" : "var(--se-teal-500)")"></div></div>
+                                            <span class="small">@s.AvgAccuracy%</span>
+                                        </div>
+                                    </td>
+                                    <td class="small">@s.PassRate%</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header"><i class="bi bi-layers me-2"></i>Results by level</div>
+                <div class="card-body" style="height:300px;"><canvas id="levels"></canvas></div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/charts.js" asp-append-version="true"></script>
+    @if (Model.TotalAttempts > 0)
+    {
+        <script>
+            seChart('daily', 'line', @Html.Raw(J(Model.DayLabels)), [
+                { label: 'Attempts', data: @Html.Raw(J(Model.AttemptsPerDay)) },
+                { label: 'Active children', data: @Html.Raw(J(Model.ActivePerDay)), color: '#E0A526' }
+            ]);
+            seChart('levels', 'bar', @Html.Raw(J(Model.ByLevel.Select(l => l.Level))), [
+                { label: 'Avg accuracy %', data: @Html.Raw(J(Model.ByLevel.Select(l => l.AvgAccuracy))) },
+                { label: 'Pass rate %', data: @Html.Raw(J(Model.ByLevel.Select(l => l.PassRate))), color: '#E0A526' }
+            ], { yMax: 100 });
+        </script>
+    }
+}

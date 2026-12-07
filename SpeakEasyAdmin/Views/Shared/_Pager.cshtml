@@ -1,0 +1,29 @@
+@model SpeakEasyAdmin.Infrastructure.IPaged
+@{
+    string Link(int page)
+    {
+        var q = Context.Request.Query
+            .Where(kv => !kv.Key.Equals("page", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(kv => kv.Value.Select(v => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(v ?? "")}"))
+            .Append($"page={page}");
+        return Context.Request.Path + "?" + string.Join("&", q);
+    }
+    var from = Model.Total == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+    var to = Math.Min(Model.Page * Model.PageSize, Model.Total);
+    var start = Math.Max(1, Model.Page - 2);
+    var end = Math.Min(Model.TotalPages, Model.Page + 2);
+}
+<div class="d-flex justify-content-between align-items-center px-3 py-2 border-top small text-muted flex-wrap gap-2">
+    <span>Showing @from–@to of @Model.Total</span>
+    @if (Model.TotalPages > 1)
+    {
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")"><a class="page-link" href="@Link(Model.Page - 1)">&lsaquo;</a></li>
+            @for (var p = start; p <= end; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")"><a class="page-link" href="@Link(p)">@p</a></li>
+            }
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")"><a class="page-link" href="@Link(Model.Page + 1)">&rsaquo;</a></li>
+        </ul>
+    }
+</div>

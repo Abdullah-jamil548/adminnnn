@@ -1,0 +1,46 @@
+@model TipForm
+@{
+    ViewData["Title"] = Model.Id is null ? "New tip" : "Edit tip";
+}
+<div class="page-head">
+    <div>
+        <a asp-action="Index" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Daily tips</a>
+        <h1 class="mt-1">@ViewData["Title"]</h1>
+    </div>
+</div>
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Save" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div class="mb-3">
+                        <label asp-for="TitleUr" class="form-label small fw-semibold"></label>
+                        <input asp-for="TitleUr" class="form-control urdu fs-5" dir="rtl" />
+                        <span asp-validation-for="TitleUr" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="BodyUr" class="form-label small fw-semibold"></label>
+                        <textarea asp-for="BodyUr" class="form-control urdu" dir="rtl" rows="4"></textarea>
+                        <span asp-validation-for="BodyUr" class="text-danger small"></span>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="TipDate" class="form-label small fw-semibold"></label>
+                            <input asp-for="TipDate" type="date" class="form-control" />
+                            <div class="form-text">Leave empty to include it in the general rotation.</div>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-center">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" role="switch" />
+                                <label asp-for="IsActive" class="form-check-label small"></label>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-teal">Save tip</button>
+                    <a asp-action="Index" class="btn btn-light">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

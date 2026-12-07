@@ -1,0 +1,115 @@
+@model List<AdminUser>
+@{
+    ViewData["Title"] = "Admin users & roles";
+    var lastActive = ViewBag.LastActive as Dictionary<string, DateTime> ?? new();
+    var me = User.Email();
+    string[]? temp = (TempData["TempPassword"] as string)?.Split('|', 2);
+    var roleInfo = new Dictionary<string, string>
+    {
+        ["SuperAdmin"] = "Everything, including settings, admin users and the audit log",
+        ["ContentReviewer"] = "Sounds, content items, review & publish",
+        ["SupportAgent"] = "Daily tips, notifications and the support inbox"
+    };
+}
+<div class="page-head">
+    <div>
+        <h1>Admin users &amp; roles</h1>
+        <div class="subtitle">Who can sign in to this panel and what they can do</div>
+    </div>
+    <button class="btn btn-teal" data-bs-toggle="modal" data-bs-target="#newAdmin"><i class="bi bi-person-plus me-1"></i>Add admin</button>
+</div>
+
+@if (temp is { Length: 2 })
+{
+    <div class="alert alert-success">
+        <div class="fw-semibold mb-1"><i class="bi bi-key me-1"></i>Temporary password for @temp[0]</div>
+        <div class="d-flex align-items-center gap-2">
+            <code class="fs-5 user-select-all">@temp[1]</code>
+            <button type="button" class="btn btn-sm btn-light" onclick="navigator.clipboard.writeText('@temp[1]');this.innerText='Copied'">Copy</button>
+        </div>
+        <div class="small mt-1">Share it privately. It is shown only once; ask them to change it after signing in.</div>
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    @foreach (var r in roleInfo)
+    {
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body small"><div class="fw-semibold">@r.Key <span class="chip chip-teal ms-1">@Model.Count(a => a.Role == r.Key)</span></div><div class="text-muted">@r.Value</div></div></div>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead><tr><th>Admin</th><th>Role</th><th>Last activity</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model)
+                    {
+                        var isMe = a.Email == me;
+                        var locked = a.LockedUntil.HasValue && a.LockedUntil > DateTime.UtcNow;
+                        <tr>
+                            <td><div class="fw-semibold">@a.FullName @if (isMe) { <span class="chip chip-grey">You</span> }</div><div class="small text-muted">@a.Email</div></td>
+                            <td>
+                                @if (isMe)
+                                {
+                                    <span class="small">@a.Role</span>
+                                }
+                                else
+                                {
+                                    <form asp-action="SetRole" asp-route-id="@a.Id" method="post">
+                                        <select name="role" class="form-select form-select-sm" style="width:auto;" onchange="if(confirm('Change role of @a.FullName?')) this.form.submit(); else this.value='@a.Role';">
+                                            @foreach (var r in AdminUsersController.Roles) { <option selected="@(r == a.Role)">@r</option> }
+                                        </select>
+                                    </form>
+                                }
+                            </td>
+                            <td class="small">@(lastActive.TryGetValue(a.Email, out var la) ? Ui.Ago(la) : "—")</td>
+                            <td>
+                                @if (!a.IsActive) { <span class="chip chip-grey">Inactive</span> }
+                                else if (locked) { <span class="chip chip-red">Locked</span> }
+                                else { <span class="chip chip-green">Active</span> }
+                                @if (a.FailedLoginCount > 0 && !locked) { <div class="small text-muted">@a.FailedLoginCount failed sign-in(s)</div> }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (locked || a.FailedLoginCount > 0)
+                                {
+                                    <form asp-action="Unlock" asp-route-id="@a.Id" method="post" class="d-inline"><button class="btn btn-sm btn-light" title="Unlock"><i class="bi bi-unlock"></i></button></form>
+                                }
+                                @if (!isMe)
+                                {
+                                    <form asp-action="ResetPassword" asp-route-id="@a.Id" method="post" class="d-inline confirm-form" data-confirm="Reset password for @a.FullName? Their current password stops working."><button class="btn btn-sm btn-light" title="Reset password"><i class="bi bi-key"></i></button></form>
+                                    <form asp-action="ToggleActive" asp-route-id="@a.Id" method="post" class="d-inline confirm-form" data-confirm="@(a.IsActive ? "Deactivate" : "Activate") @a.FullName?">
+                                        <button class="btn btn-sm @(a.IsActive ? "btn-soft-danger" : "btn-outline-teal")">@(a.IsActive ? "Deactivate" : "Activate")</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="newAdmin" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="Create" method="post" class="modal-content">
+            <div class="modal-header"><h6 class="modal-title">Add admin</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-3"><label class="form-label small fw-semibold">Full name</label><input name="FullName" class="form-control" required /></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Email</label><input name="Email" type="email" class="form-control" required /></div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Role</label>
+                    <select name="Role" class="form-select">
+                        @foreach (var r in AdminUsersController.Roles) { <option selected="@(r == "SupportAgent")">@r</option> }
+                    </select>
+                </div>
+                <div class="form-text">A temporary password is generated and shown once after saving.</div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-teal">Create admin</button></div>
+        </form>
+    </div>
+</div>

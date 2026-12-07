@@ -1,0 +1,95 @@
+@model ContentListViewModel
+@{
+    ViewData["Title"] = "Content items";
+    string[] statuses = { "Draft", "InReview", "Published", "Archived" };
+}
+<div class="page-head">
+    <div>
+        <h1>Content items</h1>
+        <div class="subtitle">Practice material for each sound: Words, Sentences, Fill in the Blanks, Poems, Story</div>
+    </div>
+    <a asp-action="Create" asp-route-soundId="@Model.SoundId" asp-route-level="@(Model.Level ?? 1)" class="btn btn-teal"><i class="bi bi-plus-lg me-1"></i>New content</a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <select name="soundId" class="form-select form-select-sm">
+                    <option value="">All sounds</option>
+                    @foreach (var s in Model.Sounds)
+                    {
+                        <option value="@s.Value" selected="@(s.Value == Model.SoundId?.ToString())">@s.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="level" class="form-select form-select-sm">
+                    <option value="">All levels</option>
+                    @foreach (var l in Ui.Levels)
+                    {
+                        <option value="@l.Key" selected="@(l.Key == Model.Level)">@l.Key. @l.Value</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All statuses</option>
+                    @foreach (var s in statuses)
+                    {
+                        <option value="@s" selected="@(s == Model.Status)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search text" /></div>
+            <div class="col-md-2 d-flex gap-2">
+                <button class="btn btn-sm btn-teal"><i class="bi bi-funnel"></i> Filter</button>
+                <a asp-action="Index" class="btn btn-sm btn-light">Clear</a>
+            </div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Result.Items.Count == 0)
+        {
+            <partial name="_Empty" model="@(("journal-text", "No content found", (string?)"Create content or change the filters."))" />
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Sound</th><th>Level</th><th class="text-end">Urdu text</th><th>Transliteration</th><th>Audio</th><th>Version</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Model.Result.Items)
+                        {
+                            <tr>
+                                <td class="urdu fs-5">@c.Sound?.Letter</td>
+                                <td class="small">@Ui.LevelName(c.Level)@if (!string.IsNullOrEmpty(c.PositionInWord)) { <div class="text-muted">@c.PositionInWord</div> }</td>
+                                <td class="urdu text-end" style="max-width:340px;">@(c.TextUr.Length > 90 ? c.TextUr[..90] + "…" : c.TextUr)</td>
+                                <td class="small text-muted">@c.Transliteration</td>
+                                <td>@if (!string.IsNullOrEmpty(c.AudioUrl)) { <i class="bi bi-volume-up text-success" title="Has audio"></i> } else { <i class="bi bi-volume-mute text-muted" title="No audio"></i> }</td>
+                                <td class="small">v@c.Version @if (c.ValidatedByTherapist) { <i class="bi bi-patch-check-fill text-success" title="Validated by therapist"></i> }</td>
+                                <td><span class="chip @Ui.ChipClass(c.Status)">@c.Status</span></td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-teal">Edit</a>
+                                    @if (c.Status == "Draft")
+                                    {
+                                        <form asp-action="SetStatus" asp-route-id="@c.Id" asp-route-status="InReview" method="post" class="d-inline"><button class="btn btn-sm btn-light" title="Send for review"><i class="bi bi-send"></i></button></form>
+                                    }
+                                    @if (c.Status == "Published")
+                                    {
+                                        <form asp-action="SetStatus" asp-route-id="@c.Id" asp-route-status="Archived" method="post" class="d-inline confirm-form" data-confirm="Archive this item? It will be removed from the Parent app."><button class="btn btn-sm btn-light" title="Archive"><i class="bi bi-archive"></i></button></form>
+                                    }
+                                    @if (c.Status == "Archived")
+                                    {
+                                        <form asp-action="SetStatus" asp-route-id="@c.Id" asp-route-status="Draft" method="post" class="d-inline"><button class="btn btn-sm btn-light" title="Restore to draft"><i class="bi bi-arrow-counterclockwise"></i></button></form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_Pager" model="Model.Result" />
+    </div>
+</div>

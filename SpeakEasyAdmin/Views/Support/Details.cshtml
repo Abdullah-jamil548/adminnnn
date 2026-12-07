@@ -1,0 +1,87 @@
+@model SupportMessage
+@{
+    ViewData["Title"] = Model.Subject;
+    var parent = ViewBag.Parent as Parent;
+    var others = ViewBag.Others as List<SupportMessage> ?? new();
+}
+<div class="page-head">
+    <div>
+        <a asp-action="Index" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Support inbox</a>
+        <h1 class="mt-1">@Model.Subject <span class="chip @Ui.ChipClass(Model.Status) align-middle ms-1">@(Model.Status == "InProgress" ? "In progress" : Model.Status)</span></h1>
+        <div class="subtitle">@Model.ParentName &lt;@Model.ParentEmail&gt; &middot; @Ui.Pkt(Model.CreatedAt)</div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.AssignedTo == null)
+        {
+            <form asp-action="Assign" asp-route-id="@Model.Id" method="post"><button class="btn btn-outline-teal"><i class="bi bi-person-check me-1"></i>Assign to me</button></form>
+        }
+        @if (Model.Status == "Resolved")
+        {
+            <form asp-action="SetStatus" asp-route-id="@Model.Id" asp-route-status="Open" method="post"><button class="btn btn-light">Reopen</button></form>
+        }
+        else
+        {
+            <form asp-action="SetStatus" asp-route-id="@Model.Id" asp-route-status="Resolved" method="post"><button class="btn btn-teal"><i class="bi bi-check2 me-1"></i>Mark resolved</button></form>
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-envelope me-2"></i>Message</div>
+            <div class="card-body" dir="auto" style="white-space:pre-wrap;">@Model.Message</div>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.Reply))
+        {
+            <div class="card mb-3" style="border-left:4px solid var(--se-teal-600);">
+                <div class="card-header"><i class="bi bi-reply me-2"></i>Our reply @if (Model.AssignedTo != null) { <span class="small text-muted fw-normal">by @Model.AssignedTo</span> }</div>
+                <div class="card-body" dir="auto" style="white-space:pre-wrap;">@Model.Reply</div>
+            </div>
+        }
+        <div class="card">
+            <div class="card-header"><i class="bi bi-pencil me-2"></i>@(string.IsNullOrEmpty(Model.Reply) ? "Write a reply" : "Update reply")</div>
+            <div class="card-body">
+                <form asp-action="Reply" asp-route-id="@Model.Id" method="post">
+                    <textarea name="reply" class="form-control mb-2" rows="5" dir="auto" required>@Model.Reply</textarea>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-teal" name="resolve" value="false">Save reply</button>
+                        <button class="btn btn-teal" name="resolve" value="true"><i class="bi bi-send me-1"></i>Reply &amp; resolve</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-person me-2"></i>Parent</div>
+            <div class="card-body small">
+                @if (parent is null)
+                {
+                    <div class="text-muted">No parent account found with this email.</div>
+                }
+                else
+                {
+                    <div class="fw-semibold">@parent.FullName</div>
+                    <div class="text-muted">@parent.Email</div>
+                    <div class="text-muted">@(parent.Phone ?? "") @(parent.City is null ? "" : $"· {parent.City}")</div>
+                    <span class="chip @Ui.ChipClass(parent.Status) mt-1">@parent.Status</span>
+                    <div class="mt-2"><a asp-controller="Parents" asp-action="Details" asp-route-id="@parent.Id">Open profile</a></div>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="bi bi-inboxes me-2"></i>Other messages from this parent</div>
+            <ul class="list-group list-group-flush">
+                @if (others.Count == 0) { <li class="list-group-item small text-muted">None.</li> }
+                @foreach (var o in others)
+                {
+                    <a asp-action="Details" asp-route-id="@o.Id" class="list-group-item list-group-item-action small">
+                        <div class="d-flex justify-content-between"><span>@o.Subject</span><span class="chip @Ui.ChipClass(o.Status)">@o.Status</span></div>
+                        <div class="text-muted">@Ui.Ago(o.CreatedAt)</div>
+                    </a>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

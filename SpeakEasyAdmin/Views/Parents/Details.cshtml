@@ -1,0 +1,90 @@
+@model ParentDetailsViewModel
+@{
+    var p = Model.Parent;
+    ViewData["Title"] = p.FullName;
+}
+<div class="page-head">
+    <div>
+        <a asp-action="Index" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Parents</a>
+        <h1 class="mt-1">@p.FullName <span class="chip @Ui.ChipClass(p.Status) align-middle ms-1">@p.Status</span></h1>
+        <div class="subtitle">@p.Email @if (!string.IsNullOrEmpty(p.Phone)) { <text>&middot; @p.Phone</text> } &middot; @(p.City ?? "City not set")</div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (!p.IsVerified)
+        {
+            <form asp-action="Verify" asp-route-id="@p.Id" method="post"><button class="btn btn-outline-teal"><i class="bi bi-patch-check me-1"></i>Mark verified</button></form>
+        }
+        @if (p.Status == "Active")
+        {
+            <form asp-action="SetStatus" asp-route-id="@p.Id" asp-route-status="Suspended" method="post" class="confirm-form" data-confirm="Suspend @p.FullName? They will not be able to sign in to the Parent app.">
+                <button class="btn btn-soft-danger"><i class="bi bi-pause-circle me-1"></i>Suspend</button>
+            </form>
+        }
+        else
+        {
+            <form asp-action="SetStatus" asp-route-id="@p.Id" asp-route-status="Active" method="post"><button class="btn btn-teal"><i class="bi bi-play-circle me-1"></i>Reactivate</button></form>
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-person me-2"></i>Account</div>
+            <div class="card-body">
+                <dl class="row small mb-0">
+                    <dt class="col-5 text-muted fw-normal">Sign-in method</dt><dd class="col-7">@p.AuthProvider</dd>
+                    <dt class="col-5 text-muted fw-normal">Verified</dt><dd class="col-7">@(p.IsVerified ? "Yes" : "No")</dd>
+                    <dt class="col-5 text-muted fw-normal">Joined</dt><dd class="col-7">@Ui.Pkt(p.CreatedAt)</dd>
+                </dl>
+            </div>
+        </div>
+        @if (Model.DeletionRequests.Count > 0)
+        {
+            <div class="card">
+                <div class="card-header"><i class="bi bi-trash3 me-2"></i>Deletion requests</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var d in Model.DeletionRequests)
+                    {
+                        <li class="list-group-item small d-flex justify-content-between"><span>@Ui.Pkt(d.RequestedAt, "dd MMM yyyy")</span><span class="chip @Ui.ChipClass(d.Status)">@d.Status</span></li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-emoji-smile me-2"></i>Children (@Model.Children.Count)</div>
+            <div class="card-body p-0">
+                @if (Model.Children.Count == 0)
+                {
+                    <partial name="_Empty" model="@(("emoji-smile", "No child profiles", (string?)null))" />
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead><tr><th>Child</th><th>Age</th><th>Attempts</th><th>Avg accuracy</th><th>Highest level</th><th>Streak</th><th>Therapist</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var c in Model.Children)
+                                {
+                                    var linked = c.Links.FirstOrDefault(l => l.Status == "Accepted");
+                                    <tr>
+                                        <td><div class="fw-semibold">@c.Child.Name</div><span class="chip @Ui.ChipClass(c.Child.Status)">@c.Child.Status</span></td>
+                                        <td class="small">@(c.Child.AgeYears?.ToString() ?? "—") @(c.Child.Gender is null ? "" : $"· {c.Child.Gender}")</td>
+                                        <td class="small">@c.Attempts</td>
+                                        <td class="small">@(c.AvgAccuracy.HasValue ? $"{c.AvgAccuracy}%" : "—")</td>
+                                        <td class="small">@(c.MaxLevel.HasValue ? Ui.LevelName(c.MaxLevel.Value) : "—")</td>
+                                        <td class="small">@c.Child.StreakDays days</td>
+                                        <td class="small">@(linked?.Therapist?.FullName ?? "—")</td>
+                                        <td class="text-end"><a asp-action="Child" asp-route-id="@c.Child.Id" class="btn btn-sm btn-outline-teal">Progress</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

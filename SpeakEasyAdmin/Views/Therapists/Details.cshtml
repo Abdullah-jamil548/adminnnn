@@ -1,0 +1,170 @@
+@model TherapistDetailsViewModel
+@{
+    var t = Model.Therapist;
+    ViewData["Title"] = t.FullName;
+}
+<div class="page-head">
+    <div>
+        <a asp-action="Index" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Therapists</a>
+        <h1 class="mt-1">@t.FullName <span class="chip @Ui.ChipClass(t.Status) align-middle ms-1">@t.Status</span></h1>
+        <div class="subtitle">@t.Email @if (!string.IsNullOrEmpty(t.Phone)) { <text>&middot; @t.Phone</text> }</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (t.Status == "Pending" || t.Status == "Rejected")
+        {
+            <form asp-action="Approve" asp-route-id="@t.Id" method="post" class="confirm-form" data-confirm="Approve @t.FullName?">
+                <button class="btn btn-teal"><i class="bi bi-check2 me-1"></i>Approve</button>
+            </form>
+        }
+        @if (t.Status == "Pending")
+        {
+            <button class="btn btn-outline-teal" data-bs-toggle="modal" data-bs-target="#infoModal"><i class="bi bi-question-circle me-1"></i>Request info</button>
+            <button class="btn btn-soft-danger" data-bs-toggle="modal" data-bs-target="#rejectModal"><i class="bi bi-x me-1"></i>Reject</button>
+        }
+        @if (t.Status == "Approved")
+        {
+            <form asp-action="SetStatus" asp-route-id="@t.Id" asp-route-status="Suspended" method="post" class="confirm-form" data-confirm="Suspend @t.FullName? They will lose access to the Therapist app.">
+                <button class="btn btn-soft-danger"><i class="bi bi-pause-circle me-1"></i>Suspend</button>
+            </form>
+        }
+        @if (t.Status == "Suspended")
+        {
+            <form asp-action="SetStatus" asp-route-id="@t.Id" asp-route-status="Approved" method="post">
+                <button class="btn btn-teal"><i class="bi bi-play-circle me-1"></i>Reactivate</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="icon"><i class="bi bi-star"></i></div><div><div class="value">@Ui.Stars(t.Rating)</div><div class="label">Rating</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="icon"><i class="bi bi-link-45deg"></i></div><div><div class="value">@Model.ActiveLinks</div><div class="label">Linked children</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="icon"><i class="bi bi-calendar2-check"></i></div><div><div class="value">@Model.AppointmentCount</div><div class="label">Appointments</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="icon"><i class="bi bi-cash"></i></div><div><div class="value">@Ui.Money(t.FeeAmount)</div><div class="label">Session fee</div></div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-person-vcard me-2"></i>Profile</div>
+            <div class="card-body">
+                <dl class="row small mb-0">
+                    <dt class="col-5 text-muted fw-normal">Qualification</dt><dd class="col-7">@(t.Qualification ?? "—")</dd>
+                    <dt class="col-5 text-muted fw-normal">Specialization</dt><dd class="col-7">@(t.Specialization ?? "—")</dd>
+                    <dt class="col-5 text-muted fw-normal">License no.</dt><dd class="col-7">@(t.LicenseNumber ?? "—")</dd>
+                    <dt class="col-5 text-muted fw-normal">City</dt><dd class="col-7">@(t.City ?? "—")</dd>
+                    <dt class="col-5 text-muted fw-normal">Languages</dt><dd class="col-7">@(t.Languages ?? "—")</dd>
+                    <dt class="col-5 text-muted fw-normal">Email verified</dt><dd class="col-7">@(t.EmailVerified ? "Yes" : "No")</dd>
+                    <dt class="col-5 text-muted fw-normal">Applied</dt><dd class="col-7">@Ui.Pkt(t.AppliedAt)</dd>
+                    <dt class="col-5 text-muted fw-normal">Reviewed</dt><dd class="col-7">@(t.ReviewedAt.HasValue ? $"{Ui.Pkt(t.ReviewedAt.Value)} by {t.ReviewedBy}" : "—")</dd>
+                    <dt class="col-5 text-muted fw-normal">Doctor code</dt>
+                    <dd class="col-7 d-flex align-items-center gap-2">
+                        <code class="fs-6">@t.DoctorCode</code>
+                        <form asp-action="RegenerateCode" asp-route-id="@t.Id" method="post" class="confirm-form" data-confirm="Generate a new doctor code? Parents will need the new code to link.">
+                            <button class="btn btn-sm btn-light py-0" title="Regenerate"><i class="bi bi-arrow-repeat"></i></button>
+                        </form>
+                    </dd>
+                </dl>
+                @if (!string.IsNullOrEmpty(t.RejectionReason))
+                {
+                    <div class="alert alert-danger py-2 small mt-3 mb-0"><strong>Rejection reason:</strong> @t.RejectionReason</div>
+                }
+                @if (!string.IsNullOrEmpty(t.InfoRequest))
+                {
+                    <div class="alert alert-warning py-2 small mt-3 mb-0"><strong>Info requested:</strong> @t.InfoRequest</div>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><i class="bi bi-clock-history me-2"></i>Admin history</div>
+            <div class="card-body p-0">
+                @if (Model.History.Count == 0)
+                {
+                    <partial name="_Empty" model="@(("clock-history", "No admin actions yet", (string?)null))" />
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var h in Model.History)
+                        {
+                            <li class="list-group-item small"><div class="fw-semibold">@h.Action</div><div class="text-muted" style="font-size:.75rem;">@h.AdminEmail &middot; @Ui.Pkt(h.CreatedAt)</div></li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-calendar2-week me-2"></i>Upcoming appointments</div>
+            <div class="card-body p-0">
+                @if (Model.UpcomingAppointments.Count == 0)
+                {
+                    <partial name="_Empty" model="@(("calendar2", "No upcoming appointments", (string?)null))" />
+                }
+                else
+                {
+                    <table class="table mb-0">
+                        <thead><tr><th>When (PKT)</th><th>Child</th><th>Mode</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @foreach (var a in Model.UpcomingAppointments)
+                            {
+                                <tr><td class="small">@Ui.Pkt(a.ScheduledAt)</td><td class="small">@a.Child?.Name</td><td class="small">@a.Mode</td><td><span class="chip @Ui.ChipClass(a.Status)">@a.Status</span></td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header d-flex justify-content-between"><span><i class="bi bi-star me-2"></i>Latest reviews</span><a asp-controller="Ratings" asp-action="Index" asp-route-therapistId="@t.Id" class="small text-decoration-none">All reviews</a></div>
+            <div class="card-body p-0">
+                @if (Model.Reviews.Count == 0)
+                {
+                    <partial name="_Empty" model="@(("star", "No reviews yet", (string?)null))" />
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var r in Model.Reviews)
+                        {
+                            <li class="list-group-item small">
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-warning">@(new string('★', r.Rating))<span class="text-muted">@(new string('★', 5 - r.Rating))</span></span>
+                                    <span class="text-muted">@r.Parent?.FullName &middot; @Ui.Ago(r.CreatedAt)</span>
+                                </div>
+                                @if (!string.IsNullOrEmpty(r.Review)) { <div class="mt-1">@r.Review</div> }
+                                @if (r.IsHidden) { <span class="chip chip-red mt-1">Hidden</span> }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="Reject" asp-route-id="@t.Id" method="post" class="modal-content">
+            <div class="modal-header"><h6 class="modal-title">Reject application</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <label class="form-label small fw-semibold">Reason (shown to the applicant)</label>
+                <textarea name="reason" class="form-control" rows="3" required></textarea>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger">Reject</button></div>
+        </form>
+    </div>
+</div>
+<div class="modal fade" id="infoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="RequestInfo" asp-route-id="@t.Id" method="post" class="modal-content">
+            <div class="modal-header"><h6 class="modal-title">Request more information</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <label class="form-label small fw-semibold">What is missing?</label>
+                <textarea name="message" class="form-control" rows="3" required placeholder="e.g. Please upload a clear copy of your PMDC license."></textarea>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-teal">Save request</button></div>
+        </form>
+    </div>
+</div>

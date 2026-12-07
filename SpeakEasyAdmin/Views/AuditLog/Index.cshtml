@@ -1,0 +1,65 @@
+@model AuditLogViewModel
+@{
+    ViewData["Title"] = "Audit log";
+}
+<div class="page-head">
+    <div>
+        <h1>Audit log</h1>
+        <div class="subtitle">Every action taken in the admin panel (times in PKT)</div>
+    </div>
+    <a asp-action="Export" asp-route-admin="@Model.Admin" asp-route-entity="@Model.Entity" asp-route-q="@Model.Q"
+       asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")" class="btn btn-outline-teal"><i class="bi bi-download me-1"></i>Export CSV</a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <select name="admin" class="form-select form-select-sm">
+                    <option value="">All admins</option>
+                    @foreach (var a in Model.Admins) { <option selected="@(a == Model.Admin)">@a</option> }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="entity" class="form-select form-select-sm">
+                    <option value="">All areas</option>
+                    @foreach (var e in Model.Entities) { <option selected="@(e == Model.Entity)">@e</option> }
+                </select>
+            </div>
+            <div class="col-md-2"><input type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" title="From" /></div>
+            <div class="col-md-2"><input type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" title="To" /></div>
+            <div class="col-md-3 d-flex gap-2">
+                <input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search" />
+                <button class="btn btn-sm btn-teal"><i class="bi bi-funnel"></i></button>
+                <a asp-action="Index" class="btn btn-sm btn-light">Clear</a>
+            </div>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Result.Items.Count == 0)
+        {
+            <partial name="_Empty" model="@(("clipboard-data", "No entries", (string?)"Admin actions will be recorded here."))" />
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th>Time</th><th>Admin</th><th>Action</th><th>Area</th><th>Details</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in Model.Result.Items)
+                        {
+                            <tr>
+                                <td class="small text-nowrap">@Ui.Pkt(l.CreatedAt, "dd MMM yyyy HH:mm")</td>
+                                <td class="small">@l.AdminEmail</td>
+                                <td class="small fw-semibold">@l.Action</td>
+                                <td><span class="chip chip-grey">@l.Entity</span></td>
+                                <td class="small text-muted" dir="auto" style="max-width:420px;">@l.Details</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_Pager" model="Model.Result" />
+    </div>
+</div>

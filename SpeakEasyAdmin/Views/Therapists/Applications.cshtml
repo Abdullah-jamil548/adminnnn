@@ -1,0 +1,72 @@
+@model List<Therapist>
+@{
+    ViewData["Title"] = "Therapist applications";
+}
+<div class="page-head">
+    <div>
+        <h1>Therapist applications</h1>
+        <div class="subtitle">Review and approve new therapists. Only approved therapists can use the Therapist app.</div>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-teal">All therapists</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="card"><partial name="_Empty" model="@(("check2-circle", "All caught up", (string?)"No applications are waiting for review."))" /></div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var t in Model)
+        {
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h6 class="mb-0 fw-bold">@t.FullName</h6>
+                                <div class="small text-muted">@t.Email @if (!string.IsNullOrEmpty(t.Phone)) { <text>&middot; @t.Phone</text> }</div>
+                            </div>
+                            <div class="text-end">
+                                @if (t.EmailVerified) { <span class="chip chip-green">Email verified</span> } else { <span class="chip chip-grey">Email unverified</span> }
+                                <div class="small text-muted mt-1">Applied @Ui.Ago(t.AppliedAt)</div>
+                            </div>
+                        </div>
+                        <dl class="row small mb-2">
+                            <dt class="col-4 text-muted fw-normal">Qualification</dt><dd class="col-8 mb-1">@(t.Qualification ?? "—")</dd>
+                            <dt class="col-4 text-muted fw-normal">Specialization</dt><dd class="col-8 mb-1">@(t.Specialization ?? "—")</dd>
+                            <dt class="col-4 text-muted fw-normal">License no.</dt><dd class="col-8 mb-1">@(t.LicenseNumber ?? "—")</dd>
+                            <dt class="col-4 text-muted fw-normal">City</dt><dd class="col-8 mb-1">@(t.City ?? "—")</dd>
+                            <dt class="col-4 text-muted fw-normal">Languages</dt><dd class="col-8 mb-1">@(t.Languages ?? "—")</dd>
+                            <dt class="col-4 text-muted fw-normal">Fee</dt><dd class="col-8 mb-1">@Ui.Money(t.FeeAmount)</dd>
+                        </dl>
+                        @if (!string.IsNullOrEmpty(t.InfoRequest))
+                        {
+                            <div class="alert alert-warning py-2 small mb-2"><i class="bi bi-info-circle me-1"></i>Info requested: @t.InfoRequest</div>
+                        }
+                    </div>
+                    <div class="card-footer bg-white d-flex gap-2 flex-wrap">
+                        <form asp-action="Approve" asp-route-id="@t.Id" method="post" class="confirm-form" data-confirm="Approve @t.FullName? They will be able to use the Therapist app.">
+                            <button class="btn btn-sm btn-teal"><i class="bi bi-check2 me-1"></i>Approve</button>
+                        </form>
+                        <button class="btn btn-sm btn-soft-danger" data-bs-toggle="modal" data-bs-target="#reject-@t.Id"><i class="bi bi-x me-1"></i>Reject</button>
+                        <a asp-action="Details" asp-route-id="@t.Id" class="btn btn-sm btn-light ms-auto">Full profile</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal fade" id="reject-@t.Id" tabindex="-1">
+                <div class="modal-dialog">
+                    <form asp-action="Reject" asp-route-id="@t.Id" method="post" class="modal-content">
+                        <div class="modal-header"><h6 class="modal-title">Reject @t.FullName</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                        <div class="modal-body">
+                            <label class="form-label small fw-semibold">Reason (shown to the applicant)</label>
+                            <textarea name="reason" class="form-control" rows="3" required></textarea>
+                        </div>
+                        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger">Reject application</button></div>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+}
